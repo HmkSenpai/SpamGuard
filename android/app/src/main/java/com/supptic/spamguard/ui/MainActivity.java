@@ -13,7 +13,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.supptic.spamguard.R;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
-import com.supptic.spamguard.model.Resultat;
+import com.supptic.spamguard.data.Resultat;
 import com.supptic.spamguard.viewmodel.SpamViewModel;
 
 import java.util.Locale;

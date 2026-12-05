@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel;
 import com.supptic.spamguard.data.SpamRepository;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
-import com.supptic.spamguard.model.Resultat;
+import com.supptic.spamguard.data.Resultat;
 
 import okhttp3.ResponseBody;
 
