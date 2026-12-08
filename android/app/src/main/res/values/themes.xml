@@ -8,7 +8,9 @@
 
     <style name="Widget.SpamGuard.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:background">@color/primary</item>
+        <item name="android:elevation">0dp</item>
         <item name="titleTextColor">@color/on_primary</item>
+        <item name="subtitleTextColor">@color/on_primary</item>
         <item name="navigationIconTint">@color/on_primary</item>
     </style>
 

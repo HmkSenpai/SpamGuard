@@ -1,11 +1,24 @@
 <resources>
     <string name="app_name">SpamGuard</string>
 
+    <!-- Écran historique -->
+    <string name="menu_historique">Historique</string>
+    <string name="titre_historique">Historique</string>
+    <string name="historique_vide_titre">Aucune analyse</string>
+    <string name="historique_vide_message">Vos messages analysés apparaîtront ici.</string>
+    <string name="vider">Vider</string>
+    <string name="verdict_spam">Arnaque probable</string>
+    <string name="verdict_fiable">Message fiable</string>
+    <string name="pourcentage_format">%1$d %%</string>
+
+    <!-- Écran À propos du modèle -->
+    <string name="menu_modele">Modèle</string>
     <string name="titre_modele">À propos du modèle</string>
     <string name="section_performances">Performances</string>
     <string name="section_donnees">Données</string>
     <string name="source_dataset">Source : SMS Spam Collection (UCI Machine Learning Repository).</string>
     <string name="reessayer">Réessayer</string>
+    <string name="erreur_connexion">Connexion au serveur impossible.</string>
     <string name="date_format">Entraîné le %1$s</string>
     <string name="nb_entrainement_format">%1$d messages d\'entraînement</string>
     <string name="nb_test_format">%1$d messages de test</string>

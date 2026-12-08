@@ -2,18 +2,16 @@ package com.supptic.spamguard.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.supptic.spamguard.R;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
@@ -28,6 +26,7 @@ public class MainActivity extends AppCompatActivity {
 
     private SpamViewModel viewModel;
 
+    private MaterialToolbar toolbar;
     private EditText etMessage;
     private Button btnAnalyser;
     private Button btnInfosModele;
@@ -48,22 +47,8 @@ public class MainActivity extends AppCompatActivity {
         configurerActions();
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_modele) {
-            startActivity(new Intent(this, ModeleActivity.class));
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     private void initialiserVues() {
+        toolbar = findViewById(R.id.toolbar);
         etMessage = findViewById(R.id.etMessage);
         btnAnalyser = findViewById(R.id.btnAnalyser);
         btnInfosModele = findViewById(R.id.btnInfosModele);
@@ -75,6 +60,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void configurerActions() {
+        toolbar.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.action_historique) {
+                startActivity(new Intent(this, HistoriqueActivity.class));
+                return true;
+            } else if (id == R.id.action_modele) {
+                startActivity(new Intent(this, ModeleActivity.class));
+                return true;
+            }
+            return false;
+        });
+
         btnAnalyser.setOnClickListener(v -> {
             String texte = etMessage.getText().toString();
             viewModel.analyserMessage(texte);
