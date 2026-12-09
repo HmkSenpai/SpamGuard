@@ -1,5 +1,6 @@
 package com.supptic.spamguard.network;
 
+import com.supptic.spamguard.model.EtatServeur;
 import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
 import com.supptic.spamguard.model.RequeteAnalyse;
@@ -19,4 +20,7 @@ public interface    ApiService {
 
     @GET("api/sante")
     Call<ResponseBody> verifierSante();
+
+    @GET("api/sante")
+    Call<EtatServeur> verifierServeur();
 }
