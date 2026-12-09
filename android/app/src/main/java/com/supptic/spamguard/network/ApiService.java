@@ -11,12 +11,11 @@ import retrofit2.http.GET;
 import retrofit2.http.POST;
 
 public interface ApiService {
-
     @POST("api/analyser")
-    Call<ReponseAnalyse> analyserMessage(@Body RequeteAnalyse requete);
+    Call<ReponseAnalyse> analyser(@Body RequeteAnalyse requete);
 
     @GET("api/modele")
-    Call<InfosModele> getInfosModele();
+    Call<InfosModele> infosModele();
 
     @GET("api/sante")
     Call<ResponseBody> verifierSante();
