@@ -1,12 +1,16 @@
 package com.supptic.spamguard.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -17,6 +21,8 @@ import com.supptic.spamguard.model.Resultat;
 import com.supptic.spamguard.viewmodel.SpamViewModel;
 
 import java.util.Locale;
+
+import okhttp3.ResponseBody;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -40,6 +46,21 @@ public class MainActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(SpamViewModel.class);
         configurerObservateurs();
         configurerActions();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_main, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_modele) {
+            startActivity(new Intent(this, ModeleActivity.class));
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void initialiserVues() {
