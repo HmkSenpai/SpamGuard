@@ -4,8 +4,8 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Marque -->
-    <color name="primary">#FF1E3A8A</color>
-    <color name="primary_light">#FF3B82F6</color>
+    <color name="primary">#1C75C8</color>
+    <color name="primary_light">#3D98F2</color>
     <color name="primary_container">#FFDBEAFE</color>
     <color name="on_primary">#FFFFFFFF</color>
     <color name="on_primary_20">#33FFFFFF</color>
