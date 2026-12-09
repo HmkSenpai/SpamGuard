@@ -1,65 +1,51 @@
 package com.supptic.spamguard.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ProgressBar;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputLayout;
 import com.supptic.spamguard.R;
-import com.supptic.spamguard.model.InfosModele;
 import com.supptic.spamguard.model.ReponseAnalyse;
-import com.supptic.spamguard.data.Resultat;
-import com.supptic.spamguard.viewmodel.SpamViewModel;
-
-import java.util.Locale;
-
-import okhttp3.ResponseBody;
+import com.supptic.spamguard.viewmodel.AnalyseViewModel;
 
 public class MainActivity extends AppCompatActivity {
 
-    private SpamViewModel viewModel;
-
-    private MaterialToolbar toolbar;
-    private EditText etMessage;
-    private Button btnAnalyser;
-    private Button btnInfosModele;
-    private Button btnVerifierSante;
-    private ProgressBar progressBar;
-    private TextView tvEtatApi;
-    private TextView tvResultatAnalyse;
-    private TextView tvInfosModele;
+    private AnalyseViewModel viewModel;
+    private TextInputLayout tilMessage;
+    private MaterialButton btnAnalyser;
+    private LinearProgressIndicator progress;
+    private MaterialCardView cardResultat;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        initialiserVues();
-        viewModel = new ViewModelProvider(this).get(SpamViewModel.class);
-        configurerObservateurs();
-        configurerActions();
-    }
-
-    private void initialiserVues() {
-        toolbar = findViewById(R.id.toolbar);
-        etMessage = findViewById(R.id.etMessage);
+        tilMessage = findViewById(R.id.tilMessage);
         btnAnalyser = findViewById(R.id.btnAnalyser);
-        btnInfosModele = findViewById(R.id.btnInfosModele);
-        btnVerifierSante = findViewById(R.id.btnVerifierSante);
-        progressBar = findViewById(R.id.progressBar);
-        tvEtatApi = findViewById(R.id.tvEtatApi);
-        tvResultatAnalyse = findViewById(R.id.tvResultatAnalyse);
-        tvInfosModele = findViewById(R.id.tvInfosModele);
-    }
+        progress = findViewById(R.id.progress);
+        cardResultat = findViewById(R.id.cardResultat);
 
-    private void configurerActions() {
+        // Menu de la barre (étapes 5 et 6)
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == R.id.action_historique) {
@@ -72,84 +58,110 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        btnAnalyser.setOnClickListener(v -> {
-            String texte = etMessage.getText().toString();
-            viewModel.analyserMessage(texte);
+        // Bouton Coller
+        findViewById(R.id.btnColler).setOnClickListener(v -> collerDepuisPressePapiers());
+
+        // Exemples
+        findViewById(R.id.chipArnaque).setOnClickListener(v ->
+                tilMessage.getEditText().setText(R.string.texte_exemple_arnaque));
+        findViewById(R.id.chipNormal).setOnClickListener(v ->
+                tilMessage.getEditText().setText(R.string.texte_exemple_normal));
+
+        // ViewModel
+        viewModel = new ViewModelProvider(this).get(AnalyseViewModel.class);
+        viewModel.getEtatAnalyse().observe(this, resultat -> {
+            if (resultat == null) return;
+            switch (resultat.etat) {
+                case CHARGEMENT:
+                    progress.setVisibility(View.VISIBLE);
+                    btnAnalyser.setEnabled(false);
+                    break;
+                case SUCCES:
+                    progress.setVisibility(View.GONE);
+                    btnAnalyser.setEnabled(true);
+                    if (resultat.donnees != null) afficherResultat(resultat.donnees);
+                    break;
+                case ERREUR:
+                    progress.setVisibility(View.GONE);
+                    btnAnalyser.setEnabled(true);
+                    Snackbar.make(findViewById(R.id.racine), resultat.message,
+                            Snackbar.LENGTH_LONG)
+                            .setAction(R.string.reessayer, v -> lancerAnalyse())
+                            .show();
+                    break;
+            }
         });
 
-        btnInfosModele.setOnClickListener(v -> viewModel.chargerInfosModele());
-
-        btnVerifierSante.setOnClickListener(v -> viewModel.verifierSanteApi());
+        btnAnalyser.setOnClickListener(v -> lancerAnalyse());
     }
 
-    private void configurerObservateurs() {
-        viewModel.getResultatAnalyse().observe(this, resultat -> {
-            if (resultat == null) return;
+    private void lancerAnalyse() {
+        String texte = tilMessage.getEditText().getText().toString().trim();
+        if (texte.isEmpty()) {
+            tilMessage.setError(getString(R.string.erreur_vide));
+            return;
+        }
+        tilMessage.setError(null);
+        cacherClavier();
+        viewModel.analyserTexte(texte);
+    }
 
-            if (resultat.getStatut() == Resultat.Statut.CHARGEMENT) {
-                progressBar.setVisibility(View.VISIBLE);
-                tvResultatAnalyse.setText("Analyse en cours...");
-            } else if (resultat.getStatut() == Resultat.Statut.SUCCES) {
-                progressBar.setVisibility(View.GONE);
-                ReponseAnalyse rep = resultat.getDonnees();
-                if (rep != null) {
-                    String verdict = rep.isSpam() ? "SPAM détecté" : "Message légitime (HAM)";
-                    double pourcentage = rep.getProbabiliteSpam() * 100.0;
-                    String resume = String.format(
-                            Locale.getDefault(),
-                            "Résultat : %s\nLabel : %s\nProbabilité spam : %.2f %%",
-                            verdict,
-                            rep.getLabel(),
-                            pourcentage
-                    );
-                    tvResultatAnalyse.setText(resume);
-                }
-            } else if (resultat.getStatut() == Resultat.Statut.ERREUR) {
-                progressBar.setVisibility(View.GONE);
-                tvResultatAnalyse.setText("Erreur : " + resultat.getMessageErreur());
-            }
-        });
+    private void afficherResultat(ReponseAnalyse r) {
+        boolean spam = r.isSpam();
+        int couleur = ContextCompat.getColor(this, spam ? R.color.danger : R.color.safe);
+        int fond = ContextCompat.getColor(this, spam ? R.color.danger_container : R.color.safe_container);
 
-        viewModel.getResultatInfosModele().observe(this, resultat -> {
-            if (resultat == null) return;
+        // Couleurs de la carte
+        cardResultat.setCardBackgroundColor(fond);
+        cardResultat.setStrokeColor(couleur);
 
-            if (resultat.getStatut() == Resultat.Statut.CHARGEMENT) {
-                progressBar.setVisibility(View.VISIBLE);
-                tvInfosModele.setText("Chargement des informations du modèle...");
-            } else if (resultat.getStatut() == Resultat.Statut.SUCCES) {
-                progressBar.setVisibility(View.GONE);
-                InfosModele info = resultat.getDonnees();
-                if (info != null) {
-                    String details = String.format(
-                            Locale.getDefault(),
-                            "Modèle : %s\nExactitude : %.2f %%\nPrécision spam : %.2f %%\nRappel spam : %.2f %%\nF1-score spam : %.2f %%\nTrain / Test : %d / %d\nDate : %s",
-                            info.getAlgorithme(),
-                            info.getExactitude() * 100.0,
-                            info.getPrecisionSpam() * 100.0,
-                            info.getRappelSpam() * 100.0,
-                            info.getF1Spam() * 100.0,
-                            info.getNbEntrainement(),
-                            info.getNbTest(),
-                            info.getDateEntrainement()
-                    );
-                    tvInfosModele.setText(details);
-                }
-            } else if (resultat.getStatut() == Resultat.Statut.ERREUR) {
-                progressBar.setVisibility(View.GONE);
-                tvInfosModele.setText("Erreur modèle : " + resultat.getMessageErreur());
-            }
-        });
+        // Icône
+        ImageView ivVerdict = findViewById(R.id.ivVerdict);
+        ivVerdict.setImageResource(spam ? R.drawable.ic_dangerous : R.drawable.ic_check_circle);
+        ivVerdict.setBackgroundTintList(ColorStateList.valueOf(couleur));
+        ImageViewCompat.setImageTintList(ivVerdict,
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.on_primary)));
 
-        viewModel.getResultatSante().observe(this, resultat -> {
-            if (resultat == null) return;
+        // Textes
+        TextView tvVerdict = findViewById(R.id.tvVerdict);
+        tvVerdict.setText(spam ? R.string.verdict_spam : R.string.verdict_fiable);
+        tvVerdict.setTextColor(couleur);
+        ((TextView) findViewById(R.id.tvConfiance))
+                .setText(getString(R.string.confiance_format, r.getConfiance()));
+        ((TextView) findViewById(R.id.tvConseil))
+                .setText(spam ? R.string.conseil_spam : R.string.conseil_fiable);
 
-            if (resultat.getStatut() == Resultat.Statut.CHARGEMENT) {
-                tvEtatApi.setText("API : vérification...");
-            } else if (resultat.getStatut() == Resultat.Statut.SUCCES) {
-                tvEtatApi.setText("API : en ligne");
-            } else if (resultat.getStatut() == Resultat.Statut.ERREUR) {
-                tvEtatApi.setText("API : hors ligne");
-            }
-        });
+        // Jauge animée
+        LinearProgressIndicator barre = findViewById(R.id.barreConfiance);
+        barre.setIndicatorColor(couleur);
+        barre.setProgressCompat(0, false);
+        barre.setProgressCompat(r.getConfiance(), true);
+
+        // Apparition : fondu + glissement, puis défilement jusqu'à la carte
+        cardResultat.setVisibility(View.VISIBLE);
+        cardResultat.setAlpha(0f);
+        cardResultat.setTranslationY(48f);
+        cardResultat.animate().alpha(1f).translationY(0f).setDuration(350).start();
+
+        NestedScrollView scroll = findViewById(R.id.scroll);
+        scroll.post(() -> scroll.smoothScrollTo(0, cardResultat.getTop()));
+    }
+
+    private void collerDepuisPressePapiers() {
+        ClipboardManager cm = getSystemService(ClipboardManager.class);
+        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+            ClipData.Item item = cm.getPrimaryClip().getItemAt(0);
+            tilMessage.getEditText().setText(item.coerceToText(this));
+        } else {
+            Snackbar.make(findViewById(R.id.racine), R.string.presse_papiers_vide,
+                    Snackbar.LENGTH_SHORT).show();
+        }
+    }
+
+    private void cacherClavier() {
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null && getCurrentFocus() != null) {
+            imm.hideSoftInputFromWindow(getCurrentFocus().getWindowToken(), 0);
+        }
     }
 }
